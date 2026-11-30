@@ -84,6 +84,7 @@ from featureflags.models import (
     Variable,
 )
 from featureflags.services.auth import UserSession
+from featureflags.services.notifications import check_webhook_url
 from featureflags.utils import (
     exec_expression,
     exec_many,
@@ -1626,10 +1627,10 @@ async def save_notification_channel(
 
     if not name:
         return SaveNotificationChannelResult("Name is required")
-    if not webhook_url.startswith(("http://", "https://")):
-        return SaveNotificationChannelResult(
-            "Webhook URL must be an http(s) URL"
-        )
+    try:
+        check_webhook_url(webhook_url)
+    except Exception as e:
+        return SaveNotificationChannelResult(str(e))
 
     async with ctx[GraphContext.DB_ENGINE].acquire() as conn:
         try:
@@ -1658,10 +1659,10 @@ async def test_notification_channel(
 
     if not name:
         return TestNotificationChannelResult("Name is required")
-    if not webhook_url.startswith(("http://", "https://")):
-        return TestNotificationChannelResult(
-            "Webhook URL must be an http(s) URL"
-        )
+    try:
+        check_webhook_url(webhook_url)
+    except Exception as e:
+        return TestNotificationChannelResult(str(e))
 
     notifications = ctx[GraphContext.NOTIFICATIONS]
     if notifications is None:

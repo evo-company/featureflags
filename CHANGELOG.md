@@ -9,10 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - **Notification webhooks**: `testNotificationChannel` now requires an
-  authenticated user, and webhook requests are sent only to
-  `https://hooks.slack.com` URLs. Previously an anonymous request could make
-  the server POST to any URL, including loopback and internal addresses, and
-  read error responses back.
+  authenticated user, and only `https://hooks.slack.com` webhook URLs are
+  accepted: saving or testing a channel with any other URL returns an error,
+  and existing channels with other URLs no longer receive messages.
+  Previously an anonymous request could make the server POST to any URL,
+  including loopback and internal addresses, and read error responses back.
 
 ### Removed
 - **HTTP Metrics**: removed `http_request_total_per_project`. Its `project`

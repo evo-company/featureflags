@@ -331,7 +331,7 @@ async def _load_value_conditions(
     )
 
 
-def _check_webhook_url(url: str) -> None:
+def check_webhook_url(url: str) -> None:
     parsed = httpx.URL(url)
     if parsed.scheme != "https" or parsed.host not in ALLOWED_WEBHOOK_HOSTS:
         raise ValueError(
@@ -555,7 +555,7 @@ class NotificationsService:
         )
 
     async def _post(self, url: str, payload: dict) -> None:
-        _check_webhook_url(url)
+        check_webhook_url(url)
         response = await self.client.post(url, json=payload)
         if response.status_code >= HTTP_ERROR_STATUS:
             raise RuntimeError(
