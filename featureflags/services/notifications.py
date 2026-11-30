@@ -37,6 +37,8 @@ GREY = "#aaaaaa"
 # Slack returns 2xx on success; treat anything >= this as a delivery failure.
 HTTP_ERROR_STATUS = 300
 
+ALLOWED_WEBHOOK_HOSTS = frozenset({"hooks.slack.com"})
+
 SLACK_NOTIFICATIONS_COUNTER = Counter(
     "slack_notifications",
     "Slack notifications sent",
@@ -329,6 +331,15 @@ async def _load_value_conditions(
     )
 
 
+def _check_webhook_url(url: str) -> None:
+    parsed = httpx.URL(url)
+    if parsed.scheme != "https" or parsed.host not in ALLOWED_WEBHOOK_HOSTS:
+        raise ValueError(
+            "Webhook URL must be an https URL on an allowed host: "
+            + ", ".join(sorted(ALLOWED_WEBHOOK_HOSTS))
+        )
+
+
 class NotificationsService:
     """
     Sends Slack webhook notifications for flag/value changes.
@@ -544,6 +555,7 @@ class NotificationsService:
         )
 
     async def _post(self, url: str, payload: dict) -> None:
+        _check_webhook_url(url)
         response = await self.client.post(url, json=payload)
         if response.status_code >= HTTP_ERROR_STATUS:
             raise RuntimeError(

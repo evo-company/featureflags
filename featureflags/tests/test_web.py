@@ -391,6 +391,39 @@ async def test_test_notification_channel_invalid_url(
 
 
 @pytest.mark.asyncio
+async def test_test_notification_channel_requires_authentication(
+    db_engine, graph_engine, ldap
+):
+    query = {
+        "query": """
+            mutation TestChannel($name: String!, $webhook_url: String!) {
+                testNotificationChannel(
+                    name: $name, webhook_url: $webhook_url
+                ) { error }
+            }
+        """,
+        "variables": {
+            "name": "alerts",
+            "webhook_url": "https://hooks.slack.com/services/T0/B0/x",
+        },
+    }
+    fake = FakeNotifications()
+    ctx = init_graph_context(
+        session=auth.TestSession(None),
+        engine=db_engine,
+        ldap=ldap,
+        notifications=fake,
+    )
+
+    result = await make_graphql_endpoint(graph_engine).dispatch(query, ctx)
+
+    assert result["data"]["testNotificationChannel"]["error"] == (
+        "User not authorized."
+    )
+    assert fake.calls == []
+
+
+@pytest.mark.asyncio
 async def test_delete_notification_channel_graph(
     db_engine, conn, graph_engine, ldap
 ):

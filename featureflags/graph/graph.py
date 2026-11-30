@@ -1650,6 +1650,9 @@ async def save_notification_channel(
 async def test_notification_channel(
     ctx: dict, options: dict
 ) -> TestNotificationChannelResult:
+    if not ctx[GraphContext.USER_SESSION].is_authenticated:
+        return TestNotificationChannelResult("User not authorized.")
+
     name = (options["name"] or "").strip()
     webhook_url = (options["webhook_url"] or "").strip()
 

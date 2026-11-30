@@ -118,3 +118,5 @@ Notes
 - A project can send notifications to multiple Slack channels
 - If no channel is selected for a project, no Slack notifications are sent
 - Webhook URL validation requires an ``http://`` or ``https://`` URL
+- Messages are sent only to ``https://hooks.slack.com`` webhooks; any other URL
+  fails on **Send test** and on delivery

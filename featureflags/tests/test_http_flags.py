@@ -1,6 +1,10 @@
+from uuid import uuid4
+
 import pytest
+from prometheus_client import REGISTRY
 from sqlalchemy import select
 
+from featureflags.http.api.flags import sync_flags
 from featureflags.http.repositories.flags import FlagsRepository
 from featureflags.http.types import PreloadFlagsRequest, SyncFlagsRequest
 from featureflags.models import Flag, Project
@@ -112,6 +116,23 @@ async def test_sync_unknown_project(db_engine, graph_engine, readonly):
     assert response.version == 0
     assert response.flags == []
     assert response.values == []
+
+
+@pytest.mark.asyncio
+async def test_sync_does_not_label_metrics_with_request_project(flags_repo):
+    project = f"random-{uuid4().hex}"
+
+    await sync_flags(
+        SyncFlagsRequest(project=project, version=0), flags_repo=flags_repo
+    )
+
+    label_values = {
+        value
+        for metric in REGISTRY.collect()
+        for sample in metric.samples
+        for value in sample.labels.values()
+    }
+    assert project not in label_values
 
 
 @pytest.mark.asyncio

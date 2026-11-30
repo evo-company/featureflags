@@ -307,7 +307,7 @@ def sent_error_count(channel_name):
 async def test_dispatch_flag_changes_sends_message(db_engine):
     project = await mk_project(db_engine, name="Project A")
     channel = await mk_notification_channel(
-        db_engine, webhook_url="https://hooks.example.com/abc"
+        db_engine, webhook_url="https://hooks.slack.com/services/abc"
     )
     await mk_project_notification_channel(
         db_engine, project=project, channel=channel
@@ -331,7 +331,7 @@ async def test_dispatch_flag_changes_sends_message(db_engine):
     await service.wait_idle()
 
     [request] = requests
-    assert str(request.url) == "https://hooks.example.com/abc"
+    assert str(request.url) == "https://hooks.slack.com/services/abc"
     body = json.loads(request.content)
     assert body == {
         "attachments": [
@@ -354,10 +354,10 @@ async def test_dispatch_flag_changes_sends_message(db_engine):
 async def test_dispatch_flag_changes_fans_out_to_all_channels(db_engine):
     project = await mk_project(db_engine)
     channel_1 = await mk_notification_channel(
-        db_engine, webhook_url="https://hooks.example.com/one"
+        db_engine, webhook_url="https://hooks.slack.com/services/one"
     )
     channel_2 = await mk_notification_channel(
-        db_engine, webhook_url="https://hooks.example.com/two"
+        db_engine, webhook_url="https://hooks.slack.com/services/two"
     )
     await mk_project_notification_channel(
         db_engine, project=project, channel=channel_1
@@ -379,8 +379,8 @@ async def test_dispatch_flag_changes_fans_out_to_all_channels(db_engine):
     await service.wait_idle()
 
     assert {str(r.url) for r in requests} == {
-        "https://hooks.example.com/one",
-        "https://hooks.example.com/two",
+        "https://hooks.slack.com/services/one",
+        "https://hooks.slack.com/services/two",
     }
 
 
@@ -407,7 +407,7 @@ async def test_dispatch_without_channels_sends_nothing(db_engine):
 async def test_dispatch_value_changes_sends_message(db_engine):
     project = await mk_project(db_engine, name="Project A")
     channel = await mk_notification_channel(
-        db_engine, webhook_url="https://hooks.example.com/val"
+        db_engine, webhook_url="https://hooks.slack.com/services/val"
     )
     await mk_project_notification_channel(
         db_engine, project=project, channel=channel
@@ -445,7 +445,7 @@ async def test_dispatch_value_changes_sends_message(db_engine):
 async def test_dispatch_flag_deleted_sends_message(db_engine):
     project = await mk_project(db_engine, name="Project A")
     channel = await mk_notification_channel(
-        db_engine, webhook_url="https://hooks.example.com/del"
+        db_engine, webhook_url="https://hooks.slack.com/services/del"
     )
     await mk_project_notification_channel(
         db_engine, project=project, channel=channel
@@ -482,11 +482,11 @@ async def test_send_test_notification_sends_message(db_engine):
         db_engine,
         auth.TestSession(user=user.id),
         "alerts",
-        "https://hooks.example.com/test",
+        "https://hooks.slack.com/services/test",
     )
 
     [request] = requests
-    assert str(request.url) == "https://hooks.example.com/test"
+    assert str(request.url) == "https://hooks.slack.com/services/test"
     body = json.loads(request.content)
     assert body == {
         "attachments": [
@@ -519,10 +519,35 @@ async def test_send_test_notification_failure_raises_and_counts(db_engine):
             db_engine,
             auth.TestSession(user=user.id),
             channel_name,
-            "https://hooks.example.com/test",
+            "https://hooks.slack.com/services/test",
         )
 
     assert sent_error_count(channel_name) == errors_before + 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://hooks.slack.com/services/T0/B0/x",
+        "https://127.0.0.1:8080/admin",
+        "https://hooks.slack.com@127.0.0.1/admin",
+        "https://hooks.slack.com.evil.example/x",
+        "https://evilhooks.slack.com/x",
+    ],
+)
+async def test_send_test_notification_rejects_url_outside_allowlist(
+    db_engine, url
+):
+    requests = []
+    service = make_service(requests)
+
+    with pytest.raises(ValueError):
+        await service.send_test_notification(
+            db_engine, auth.TestSession(None), "alerts", url
+        )
+
+    assert requests == []
 
 
 @pytest.mark.asyncio
@@ -531,7 +556,7 @@ async def test_send_failure_is_swallowed_and_counted(db_engine):
     channel = await mk_notification_channel(
         db_engine,
         name="broken-channel",
-        webhook_url="https://hooks.example.com/broken",
+        webhook_url="https://hooks.slack.com/services/broken",
     )
     await mk_project_notification_channel(
         db_engine, project=project, channel=channel
