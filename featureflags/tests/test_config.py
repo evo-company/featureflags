@@ -74,3 +74,23 @@ def test_readonly_parses_from_yaml() -> None:
     config = Config(**data)
 
     assert config.readonly is True
+
+
+def test_notifications_webhook_regexp_defaults_to_slack() -> None:
+    os.environ[CONFIG_PATH_ENV_VAR] = (CONFIGS_DIR / "test.yaml").as_posix()
+    config = _load_config()
+    assert (
+        config.notifications.webhook_regexp.pattern == r"hooks\.slack\.com/.*"
+    )
+
+
+def test_notifications_webhook_regexp_parses_from_yaml() -> None:
+    with open(CONFIGS_DIR / "test.yaml") as f:
+        data = yaml.safe_load(f)
+    data["notifications"] = {"webhook_regexp": r"chat\.example\.com/hooks/.*"}
+
+    config = Config(**data)
+
+    assert config.notifications.webhook_regexp.pattern == (
+        r"chat\.example\.com/hooks/.*"
+    )
