@@ -163,6 +163,10 @@ class UiSettings(BaseSettings):
     confirmation_required: bool = False
 
 
+class NotificationsSettings(BaseSettings):
+    webhook_regexp: re.Pattern[str] = re.compile(r"hooks\.slack\.com/.*")
+
+
 class Config(BaseSettings):
     debug: bool
     secret: str = Field(..., alias="SECRET")
@@ -178,6 +182,7 @@ class Config(BaseSettings):
     instrumentation: InstrumentationSettings
     sentry: SentrySettings
     ui: UiSettings = UiSettings()
+    notifications: NotificationsSettings = NotificationsSettings()
 
     app: AppSettings
     http: HttpSettings

@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime
 from uuid import uuid4
 
@@ -6,6 +7,7 @@ import httpx
 import pytest
 from prometheus_client import REGISTRY
 
+from featureflags.config import config
 from featureflags.graph.types import Action, Changes, ValueAction, ValuesChanges
 from featureflags.models import Operator
 from featureflags.services import auth
@@ -16,6 +18,7 @@ from featureflags.services.notifications import (
     CheckInfo,
     ConditionInfo,
     NotificationsService,
+    check_webhook_url,
     render_check_value,
     render_deleted_message,
     render_flag_message,
@@ -534,6 +537,7 @@ async def test_send_test_notification_failure_raises_and_counts(db_engine):
         "https://hooks.slack.com@127.0.0.1/admin",
         "https://hooks.slack.com.evil.example/x",
         "https://evilhooks.slack.com/x",
+        "https://hooks.slack.com:8443/services/x",
     ],
 )
 async def test_send_test_notification_rejects_url_outside_allowlist(
@@ -548,6 +552,18 @@ async def test_send_test_notification_rejects_url_outside_allowlist(
         )
 
     assert requests == []
+
+
+def test_check_webhook_url_uses_configured_regexp(monkeypatch):
+    monkeypatch.setattr(
+        config.notifications,
+        "webhook_regexp",
+        re.compile(r"chat\.example\.com/hooks/.*"),
+    )
+
+    check_webhook_url("https://chat.example.com/hooks/x")
+    with pytest.raises(ValueError):
+        check_webhook_url("https://hooks.slack.com/services/x")
 
 
 @pytest.mark.asyncio

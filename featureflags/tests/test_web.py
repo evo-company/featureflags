@@ -285,8 +285,7 @@ async def test_save_notification_channel_graph(
     [
         (
             "https://example.com/hook",
-            "Webhook URL must be an https URL on an allowed host: "
-            "hooks.slack.com",
+            r"Webhook URL must be an https URL matching hooks\.slack\.com/.*",
         ),
         ("https://hooks.slack.com:abc/x", "Invalid port: 'abc'"),
     ],
@@ -398,7 +397,7 @@ async def test_test_notification_channel_invalid_url(
     )
 
     assert result["data"]["testNotificationChannel"]["error"] == (
-        "Webhook URL must be an https URL on an allowed host: hooks.slack.com"
+        r"Webhook URL must be an https URL matching hooks\.slack\.com/.*"
     )
 
 

@@ -4,6 +4,17 @@ Prometheus Metrics
 
 The featureflags server exposes Prometheus metrics that can be used to monitor the health and performance of the service.
 
+HTTP Metrics
+------------
+
+.. describe:: http_request_total_per_project
+
+   Total number of HTTP requests.
+
+   :labels:
+      - ``handler`` (string) - HTTP request handler (e.g. ``/load``, ``/sync``)
+      - ``project`` (string) - Project name
+
 Graph Metrics
 -------------
 

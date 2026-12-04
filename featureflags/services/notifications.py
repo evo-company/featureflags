@@ -11,6 +11,7 @@ from aiopg.sa import SAConnection
 from prometheus_client import Counter
 from sqlalchemy import select
 
+from featureflags.config import config
 from featureflags.graph.types import Action, Changes, ValueAction, ValuesChanges
 from featureflags.models import (
     AuthUser,
@@ -36,8 +37,6 @@ GREY = "#aaaaaa"
 
 # Slack returns 2xx on success; treat anything >= this as a delivery failure.
 HTTP_ERROR_STATUS = 300
-
-ALLOWED_WEBHOOK_HOSTS = frozenset({"hooks.slack.com"})
 
 SLACK_NOTIFICATIONS_COUNTER = Counter(
     "slack_notifications",
@@ -333,10 +332,12 @@ async def _load_value_conditions(
 
 def check_webhook_url(url: str) -> None:
     parsed = httpx.URL(url)
-    if parsed.scheme != "https" or parsed.host not in ALLOWED_WEBHOOK_HOSTS:
+    regexp = config.notifications.webhook_regexp
+    if parsed.scheme != "https" or not regexp.fullmatch(
+        parsed.netloc.decode() + parsed.path
+    ):
         raise ValueError(
-            "Webhook URL must be an https URL on an allowed host: "
-            + ", ".join(sorted(ALLOWED_WEBHOOK_HOSTS))
+            f"Webhook URL must be an https URL matching {regexp.pattern}"
         )
 
 
