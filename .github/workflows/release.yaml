@@ -35,10 +35,10 @@ jobs:
       run: npm run build -- --outDir ../featureflags/web/static
 
     - name: Set up Python with PDM ${{ matrix.python-version }}
-      uses: pdm-project/setup-pdm@v3
+      uses: pdm-project/setup-pdm@v4
       with:
         python-version: ${{ matrix.python-version }}
-        version: 2.18.0
+        version: 2.29.8
 
     - name: Upload package to pypi.org
       run: pdm publish -u "__token__" -P ${{ secrets.PYPI_TOKEN }}

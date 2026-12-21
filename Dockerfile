@@ -1,7 +1,7 @@
-FROM python:3.11-slim-bullseye as base
+FROM python:3.11-slim-bookworm as base
 
 ENV PIP_VERSION=23.2.1
-ENV PDM_VERSION=2.26.0
+ENV PDM_VERSION=2.29.8
 ENV UV_VERSION=0.4.20
 ENV PDM_USE_VENV=no
 

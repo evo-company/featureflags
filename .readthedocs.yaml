@@ -5,7 +5,7 @@ build:
   tools:
     python: "3.11"
   commands:
-    - pip install pdm==2.26.1
+    - pip install pdm==2.29.8
     - pdm sync -G dev -G docs
     - pdm run docs
     - mkdir -p _readthedocs
