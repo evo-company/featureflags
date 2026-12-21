@@ -11,6 +11,7 @@ from aiopg.sa import SAConnection
 from prometheus_client import Counter
 from sqlalchemy import select
 
+from featureflags.config import config
 from featureflags.graph.types import Action, Changes, ValueAction, ValuesChanges
 from featureflags.models import (
     AuthUser,
@@ -329,6 +330,17 @@ async def _load_value_conditions(
     )
 
 
+def check_webhook_url(url: str) -> None:
+    parsed = httpx.URL(url)
+    regexp = config.notifications.webhook_regexp
+    if parsed.scheme != "https" or not regexp.fullmatch(
+        parsed.netloc.decode() + parsed.path
+    ):
+        raise ValueError(
+            f"Webhook URL must be an https URL matching {regexp.pattern}"
+        )
+
+
 class NotificationsService:
     """
     Sends Slack webhook notifications for flag/value changes.
@@ -544,6 +556,7 @@ class NotificationsService:
         )
 
     async def _post(self, url: str, payload: dict) -> None:
+        check_webhook_url(url)
         response = await self.client.post(url, json=payload)
         if response.status_code >= HTTP_ERROR_STATUS:
             raise RuntimeError(

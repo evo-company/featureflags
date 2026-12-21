@@ -111,10 +111,29 @@ Recommended setup flow
 5. Change a flag or value in that project
 6. Verify the message in Slack
 
+Allowed webhook URLs
+--------------------
+
+FeatureFlags sends webhooks only to ``https`` URLs whose host and path match
+the ``notifications.webhook_regexp`` config option. The default allows Slack
+incoming webhooks only:
+
+.. code-block:: yaml
+
+  notifications:
+    webhook_regexp: 'hooks\.slack\.com/.*'
+
+The regexp must match the whole host and path, e.g.
+``hooks.slack.com/services/T000/B000/XXXX``. A non-default port is part of the
+host (``hooks.slack.com:8443``), while user info and the query string are not
+matched. When the config has no value, it is read from the ``WEBHOOK_REGEXP``
+environment variable. An invalid regexp stops the server from starting.
+
 Notes
 -----
 
 - Notification channels are managed globally and reused across projects
 - A project can send notifications to multiple Slack channels
 - If no channel is selected for a project, no Slack notifications are sent
-- Webhook URL validation requires an ``http://`` or ``https://`` URL
+- A webhook URL that does not match ``notifications.webhook_regexp`` is rejected
+  on save and on **Send test**, and messages are never sent to it

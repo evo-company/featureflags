@@ -280,8 +280,18 @@ async def test_save_notification_channel_graph(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("webhook_url", "expected_error"),
+    [
+        (
+            "https://example.com/hook",
+            r"Webhook URL must be an https URL matching hooks\.slack\.com/.*",
+        ),
+        ("https://hooks.slack.com:abc/x", "Invalid port: 'abc'"),
+    ],
+)
 async def test_save_notification_channel_invalid_url(
-    db_engine, graph_engine, ldap
+    db_engine, graph_engine, ldap, webhook_url, expected_error
 ):
     user = await mk_auth_user(db_engine)
     query = {
@@ -292,16 +302,14 @@ async def test_save_notification_channel_invalid_url(
                 ) { error }
             }
         """,
-        "variables": {"name": "alerts", "webhook_url": "not-a-url"},
+        "variables": {"name": "alerts", "webhook_url": webhook_url},
     }
 
     res = await dispatch_as_user(
         make_graphql_endpoint(graph_engine), query, db_engine, ldap, user
     )
 
-    assert res["data"]["saveNotificationChannel"]["error"] == (
-        "Webhook URL must be an http(s) URL"
-    )
+    assert res["data"]["saveNotificationChannel"]["error"] == expected_error
 
 
 @pytest.mark.asyncio
@@ -378,7 +386,10 @@ async def test_test_notification_channel_invalid_url(
                 ) { error }
             }
         """,
-        "variables": {"name": "alerts", "webhook_url": "not-a-url"},
+        "variables": {
+            "name": "alerts",
+            "webhook_url": "https://example.com/hook",
+        },
     }
 
     result = await dispatch_as_user(
@@ -386,8 +397,41 @@ async def test_test_notification_channel_invalid_url(
     )
 
     assert result["data"]["testNotificationChannel"]["error"] == (
-        "Webhook URL must be an http(s) URL"
+        r"Webhook URL must be an https URL matching hooks\.slack\.com/.*"
     )
+
+
+@pytest.mark.asyncio
+async def test_test_notification_channel_requires_authentication(
+    db_engine, graph_engine, ldap
+):
+    query = {
+        "query": """
+            mutation TestChannel($name: String!, $webhook_url: String!) {
+                testNotificationChannel(
+                    name: $name, webhook_url: $webhook_url
+                ) { error }
+            }
+        """,
+        "variables": {
+            "name": "alerts",
+            "webhook_url": "https://hooks.slack.com/services/T0/B0/x",
+        },
+    }
+    fake = FakeNotifications()
+    ctx = init_graph_context(
+        session=auth.TestSession(None),
+        engine=db_engine,
+        ldap=ldap,
+        notifications=fake,
+    )
+
+    result = await make_graphql_endpoint(graph_engine).dispatch(query, ctx)
+
+    assert result["data"]["testNotificationChannel"]["error"] == (
+        "User not authorized."
+    )
+    assert fake.calls == []
 
 
 @pytest.mark.asyncio
